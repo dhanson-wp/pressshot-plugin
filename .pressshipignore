@@ -1,0 +1,10 @@
+# PressShip leaves out build/ by default, but the Library app ships from it.
+!build
+!build/**
+
+# Development-only files. src/ and the build config stay, so the compiled code has its source.
+bin
+bin/**
+docs
+docs/**
+jest.config.js
