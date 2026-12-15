@@ -5,6 +5,10 @@
  * Chat apps keep their own copy of a preview image, so stopping sharing can't take one back.
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /**
  * The preview image's width and height: those of the file the media route serves for size=large
  * (the 1536px or large size), else the original's. Empty when the metadata doesn't say.
