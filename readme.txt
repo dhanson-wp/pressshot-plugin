@@ -4,41 +4,59 @@ Tags: screenshots, screen recording, media library, sharing, team
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A Library for PressShot screenshots and recordings at /shots, with folders, tags, share links, and Trash. Your WordPress account is your sign-in.
+Your Mac screenshots and recordings, kept and shared on your own WordPress site. A Library at /shots with folders, tags, share links, and Trash.
 
 == Description ==
 
-PressShot is a Mac app for screenshots and screen recordings. This plugin gives the shots it uploads a home on your WordPress site: a Library at `/shots` where you can browse, search, file shots into folders, tag them, share them, and recover them from Trash.
+I wanted my screenshots to live on a site I own, not in someone else's cloud. PressShot is a free, open-source Mac app for screenshots and screen recordings, and this plugin gives everything it uploads a home on your WordPress site.
 
-Everyone on the site who can upload files gets the Library. There's no separate account and nothing to configure.
+You get a Library at `/shots` where you can browse, search, file shots into folders, tag them, share them, and bring them back from Trash. Your WordPress account is your sign-in, so there's no separate account and nothing to configure.
 
-**A team site is shared.** Everyone with upload access sees every shot, and folders and tags belong to the whole team. There's no manager view and no per-shot privacy inside a team site. WordPress administrators can see every upload in wp-admin, so the plugin doesn't pretend otherwise.
+**You'll need the Mac app.** Get PressShot at [get-pressshot.space.fast](https://get-pressshot.space.fast/). It captures, marks up, and records, then uploads to your site and copies a share link.
+
+**A team site is shared.** Everyone with upload access sees every shot, and folders and tags belong to the whole team. WordPress administrators can see every upload in wp-admin, so the plugin doesn't pretend otherwise.
 
 **A personal site is private.** Install the same plugin on a site only you use.
 
-Features:
+= What's in the Library =
 
 * All shots and My shots, with filters by person and type, search, and grid or list views.
 * Nested folders and tags, shared across the site.
-* Anyone-with-link share pages at `/s/…` for a shot or a whole folder, with optional expiry and revocation. Share pages don't need sign-in and are marked `noindex`.
-* Trash that keeps shots for 30 days by default.
-* VideoPress recordings play through the VideoPress player.
+* Share links at `/s/…` for one shot or a whole folder, with an optional expiry date. Revoke a link any time. Share pages don't need a sign-in and stay out of search engines.
+* Paste a share link into Slack or iMessage and the shot shows up in the preview.
+* Trash that keeps shots for 30 days.
+* Recordings on VideoPress play through the VideoPress player.
 
 Who can do what follows WordPress's own roles. Authors can share and delete their own shots. Editors and Administrators can share and delete anyone's shots, and share whole folders.
 
-Only attachments registered as shots appear in the Library. Capture apps register a shot with one REST request after uploading; see `docs/shot-marker.md` in the plugin for the contract. By default only the PressShot app is accepted. Sites can allow more with the `pressshot_shot_sources` filter.
+= For developers =
+
+Only attachments registered as shots appear in the Library. A capture app registers a shot with one REST request after uploading; the [shot marker contract](https://github.com/dhanson-wp/pressshot-plugin/blob/main/docs/shot-marker.md) has the details. By default only the PressShot app is accepted, and the `pressshot_shot_sources` filter allows more. The source is on [GitHub](https://github.com/dhanson-wp/pressshot-plugin), including the uncompiled Library app in `src/`.
+
+= External services =
+
+PressShot doesn't send anything anywhere on its own. One feature uses an outside service, and only for recordings that are already on VideoPress:
+
+* **VideoPress (WordPress.com).** When a shared recording was uploaded to VideoPress through Jetpack, its share page embeds the VideoPress player from videopress.com, and the plugin asks Jetpack for a short-lived playback pass so the video can play. That request sends the video's VideoPress ID to WordPress.com. Nothing is sent for screenshots or for recordings stored on your own site. [WordPress.com Terms of Service](https://wordpress.com/tos/) and [Privacy Policy](https://automattic.com/privacy/).
 
 == Installation ==
 
-1. Upload the plugin ZIP in **Plugins → Add New → Upload Plugin** and activate it.
+1. In **Plugins → Add New**, search for PressShot, then install and activate it.
 2. Make sure **Settings → Permalinks** is set to anything except Plain, and click **Save Changes**.
 3. Add teammates as users who can upload files (Author or above).
 4. Each person connects the PressShot Mac app with **Connect a site directly** and approves it on the site's Approve page.
 5. Visit `/shots`.
+
+== Screenshots ==
+
+1. The Library at /shots: every screenshot and recording on your site, with folders and tags in the sidebar.
+2. A folder of shots in grid view.
+3. Share any shot with a link, and give it an expiry date if you like.
+4. What someone sees when they open a share link: the shot, with Download and Copy link.
 
 == Frequently Asked Questions ==
 
@@ -71,6 +89,10 @@ We're still checking. Revoking a link closes its share page. Whether it also sto
 No. It works on self-hosted WordPress and on WordPress.com plans that allow plugins.
 
 == Changelog ==
+
+= 1.1.2 =
+* The plugin page is ready for the WordPress.org directory: a new description, screenshots with captions, and an External services section that says exactly what the VideoPress player sends to WordPress.com and when. Nothing changes in the plugin itself.
+* The plugin ZIP now includes the built Library app and leaves out development-only files.
 
 = 1.1.1 =
 * The readme is ready for the WordPress.org directory: it names the plugin's contributor, says it's tested up to WordPress 7.2, and the first three releases now have full changelog entries.
