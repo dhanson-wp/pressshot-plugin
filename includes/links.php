@@ -53,7 +53,6 @@ function pressshot_link_post_ids( $kind, $target ) {
 			'orderby'          => 'ID',
 			'order'            => 'DESC',
 			'no_found_rows'    => true,
-			'suppress_filters' => true,
 			'meta_query'       => array(
 				'relation' => 'AND',
 				array( 'key' => '_pressshot_link_kind', 'value' => $kind ),
@@ -107,7 +106,6 @@ function pressshot_links_for( $kind, array $targets ) {
 			'orderby'          => 'ID',
 			'order'            => 'DESC',
 			'no_found_rows'    => true,
-			'suppress_filters' => true,
 			'meta_query'       => array(
 				'relation' => 'AND',
 				array( 'key' => '_pressshot_link_kind', 'value' => $kind ),
@@ -141,7 +139,6 @@ function pressshot_live_folder_links() {
 			'orderby'          => 'ID',
 			'order'            => 'DESC',
 			'no_found_rows'    => true,
-			'suppress_filters' => true,
 			'meta_query'       => array(
 				array( 'key' => '_pressshot_link_kind', 'value' => 'folder' ),
 			),
@@ -390,7 +387,6 @@ function pressshot_link_resolve( $token ) {
 			'posts_per_page'   => 1,
 			'fields'           => 'ids',
 			'no_found_rows'    => true,
-			'suppress_filters' => true,
 			'meta_query'       => array(
 				array( 'key' => '_pressshot_link_token', 'value' => $token ),
 			),

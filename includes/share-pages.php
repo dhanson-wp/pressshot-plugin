@@ -108,7 +108,7 @@ function pressshot_share_media_url( $url ) {
 
 /** The shot id in ?shot=, or 0. */
 function pressshot_share_requested_shot() {
-	$shot = isset( $_GET['shot'] ) ? $_GET['shot'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only page.
+	$shot = isset( $_GET['shot'] ) ? sanitize_text_field( wp_unslash( $_GET['shot'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only page.
 	return is_string( $shot ) && ctype_digit( $shot ) && strlen( $shot ) < 15 ? (int) $shot : 0;
 }
 

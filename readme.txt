@@ -74,6 +74,7 @@ No. It works on self-hosted WordPress and on WordPress.com plans that allow plug
 
 = 1.1.1 =
 * The readme is ready for the WordPress.org directory: it names the plugin's contributor, says it's tested up to WordPress 7.2, and the first three releases now have full changelog entries.
+* Passes WordPress.org's Plugin Check with no errors. Nothing changes for you: one file gained a guard against being loaded on its own, the shared-folder `?shot=` value is unslashed before it's read, and the streaming code explains why it reads files directly.
 
 = 1.1.0 =
 * Paste a share link into Slack, iMessage, or anywhere else that shows link previews, and the shot itself shows up inline with its name and your site's name. A recording shows its VideoPress still, and a folder link shows the folder's name.
