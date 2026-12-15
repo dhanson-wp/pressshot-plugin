@@ -72,7 +72,7 @@ class PressShot_Media_Response extends WP_REST_Response {
 			if ( $deadline && $this->now() >= $deadline ) {
 				break;
 			}
-			$chunk = fread( $this->stream, min( 65536, $left ) );
+			$chunk = fread( $this->stream, min( 65536, $left ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread -- Streams byte ranges in chunks; WP_Filesystem can't seek or read a range.
 			if ( false === $chunk || '' === $chunk ) {
 				break;
 			}
@@ -98,13 +98,13 @@ class PressShot_Media_Response extends WP_REST_Response {
 			ob_end_clean();
 		}
 		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( $this->time_limit > 0 ? $this->time_limit + 5 : 0 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Some hosts disable it.
+			@set_time_limit( $this->time_limit > 0 ? $this->time_limit + 5 : 0 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, Squiz.PHP.DiscouragedFunctions.Discouraged -- Some hosts disable it, and a long recording needs the limit lifted.
 		}
 	}
 
 	public function __destruct() {
 		if ( is_resource( $this->stream ) ) {
-			fclose( $this->stream );
+			fclose( $this->stream ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the stream opened above.
 		}
 	}
 }
@@ -288,11 +288,11 @@ function pressshot_stream_file( $attachment_id, WP_REST_Request $request, $size 
 	if ( ! $base || ! $path || 0 !== strpos( $path, $base . DIRECTORY_SEPARATOR ) || ! is_file( $path ) || ! in_array( $mime, $allowed, true ) ) {
 		return $not_found();
 	}
-	$stream = @fopen( $path, 'rb' );
+	$stream = @fopen( $path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.PHP.NoSilencedErrors.Discouraged -- Streams byte ranges in chunks; WP_Filesystem can't seek or read a range.
 	$stat   = $stream ? fstat( $stream ) : false;
 	if ( ! $stat || $stat['size'] < 1 ) {
 		if ( $stream ) {
-			fclose( $stream );
+			fclose( $stream ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the stream opened above.
 		}
 		return $not_found();
 	}
@@ -303,7 +303,7 @@ function pressshot_stream_file( $attachment_id, WP_REST_Request $request, $size 
 	if ( $range ) {
 		$bad = new WP_Error( 'invalid_range', 'Invalid range.', array( 'status' => 416 ) );
 		if ( ! preg_match( '/^bytes=([0-9]*)-([0-9]*)$/D', $range, $m ) || ( '' === $m[1] && '' === $m[2] ) || strlen( $m[1] ) > 15 || strlen( $m[2] ) > 15 ) {
-			fclose( $stream );
+			fclose( $stream ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the stream opened above.
 			return $bad;
 		}
 		if ( '' === $m[1] ) {
@@ -315,7 +315,7 @@ function pressshot_stream_file( $attachment_id, WP_REST_Request $request, $size 
 			}
 		}
 		if ( $start >= $size || $end < $start ) {
-			fclose( $stream );
+			fclose( $stream ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the stream opened above.
 			return $bad;
 		}
 	}
