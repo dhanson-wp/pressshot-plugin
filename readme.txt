@@ -4,7 +4,7 @@ Tags: screenshots, screen recording, media library, sharing, team
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.3
+Stable tag: 1.1.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,9 @@ We're still checking. Revoking a link closes its share page. Whether it also sto
 No. It works on self-hosted WordPress and on WordPress.com plans that allow plugins.
 
 == Changelog ==
+
+= 1.1.4 =
+* The plugin page now says how Slack shows a share link: as a preview card with the shot as a thumbnail beside its name. Nothing changes in the plugin itself.
 
 = 1.1.3 =
 * New screenshots for the plugin page, taken on a clean demo site: every shot has a real title, and the share dialog shows a real web address instead of a local one. Nothing changes in the plugin itself.
