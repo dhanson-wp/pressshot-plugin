@@ -1,7 +1,8 @@
 === PressShot ===
+Contributors: dhansondesigns
 Tags: screenshots, screen recording, media library, sharing, team
 Requires at least: 7.1
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.1.0
 License: GPLv2 or later
@@ -89,10 +90,17 @@ No. It works on self-hosted WordPress and on WordPress.com plans that allow plug
 * A WordPress.com site set to Private can let share links open for signed-out visitors. It's off until you turn it on (`wp option update pressshot_share_on_private_site 1`, or the `pressshot_share_on_private_site` filter). Only a live link's page and media get through, the page is shown without the theme's header and footer, and revoked, expired, and unknown links still see the site's private screen.
 
 = 1.0.2 =
-* Recordings on shared folder pages show their VideoPress poster instead of a plain tile.
+* Recording tiles on a shared folder page show the still VideoPress made, with a play badge, instead of a plain "Recording" tile. If the still can't load, the tile goes back to the plain one, and recordings that aren't on VideoPress keep the plain tile.
+* A private video's still loads only while the share link is live. The page asks for a viewing pass only when a tile loads, so a revoked or expired link shows nothing.
 
 = 1.0.1 =
-* Recordings in the Library show their VideoPress poster instead of an empty tile.
+* Recordings in the Library grid and table show the still VideoPress made instead of an empty tile, even on private sites.
 
 = 1.0.0 =
-* First public release.
+* The first public release: a Library for PressShot screenshots and recordings that runs on your WordPress site, with your WordPress account as your sign-in.
+* A Library at `/shots` with all shots, screenshots, recordings, and just yours, plus folders, tags, search, a sort menu, and grid or table views.
+* Trash that keeps shots for 30 days, so you can restore one you deleted.
+* Anyone-with-the-link share pages at `/s/…` for a shot or a whole folder, with an optional expiry, and you can revoke a link any time.
+* The Library fits inside your theme's header and footer, or you can place the PressShot Library block on any page. Turn on "Fill the window" for an app-like layout.
+* Recordings from the PressShot Mac app play through VideoPress in the Library and on share pages on sites that have it.
+* Dialogs, menus, and buttons follow your theme's colors in light and dark when it defines them, and keep WordPress's look when it doesn't.
