@@ -27,7 +27,7 @@ You get a Library at `/shots` where you can browse, search, file shots into fold
 * All shots and My shots, with filters by person and type, search, and grid or list views.
 * Nested folders and tags, shared across the site.
 * Share links at `/s/…` for one shot or a whole folder, with an optional expiry date. Revoke a link any time. Share pages don't need a sign-in and stay out of search engines.
-* Paste a share link into Slack or iMessage and the shot shows up in the preview.
+* Paste a share link into Slack, iMessage, or anywhere else that shows link previews, and the preview shows the shot with its name and your site's name. Slack shows the shot as a thumbnail beside the name.
 * Trash that keeps shots for 30 days.
 * Recordings on VideoPress play through the VideoPress player.
 
