@@ -4,7 +4,7 @@ Tags: screenshots, screen recording, media library, sharing, team
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -71,6 +71,9 @@ We're still checking. Revoking a link closes its share page. Whether it also sto
 No. It works on self-hosted WordPress and on WordPress.com plans that allow plugins.
 
 == Changelog ==
+
+= 1.1.1 =
+* The readme is ready for the WordPress.org directory: it names the plugin's contributor, says it's tested up to WordPress 7.2, and the first three releases now have full changelog entries.
 
 = 1.1.0 =
 * Paste a share link into Slack, iMessage, or anywhere else that shows link previews, and the shot itself shows up inline with its name and your site's name. A recording shows its VideoPress still, and a folder link shows the folder's name.
