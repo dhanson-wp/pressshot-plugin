@@ -1,6 +1,6 @@
 {
   "name": "pressshot-plugin",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "description": "PressShot Library for WordPress",
   "files": [
     "pressshot.php",
