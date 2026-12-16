@@ -35,13 +35,17 @@ Who can do what follows WordPress's own roles. Authors can share and delete thei
 
 = For developers =
 
-Only attachments registered as shots appear in the Library. A capture app registers a shot with one REST request after uploading; the [shot marker contract](https://github.com/dhanson-wp/pressshot-plugin/blob/main/docs/shot-marker.md) has the details. By default only the PressShot app is accepted, and the `pressshot_shot_sources` filter allows more. The source is on [GitHub](https://github.com/dhanson-wp/pressshot-plugin), including the uncompiled Library app in `src/`.
+Only attachments registered as shots appear in the Library. A capture app registers a shot with one REST request after uploading; the [shot marker contract](https://github.com/dhanson-wp/pressshot-plugin/blob/main/docs/shot-marker.md) has the details. By default only the PressShot app is accepted, and the `pressshot_shot_sources` filter allows more. The source is on [GitHub](https://github.com/dhanson-wp/pressshot-plugin), including the uncompiled Library app in `src/`. The plugin ships with the uncompiled source in `src/` too. To rebuild the compiled Library app in `build/`, run `npm install` and then `npm run build`.
 
 = External services =
 
-PressShot doesn't send anything anywhere on its own. One feature uses an outside service, and only for recordings that are already on VideoPress:
+PressShot doesn't send anything anywhere on its own. It connects to one outside service, VideoPress, and only for recordings that were uploaded to VideoPress through Jetpack. Screenshots, and recordings stored on your own site, never leave it.
 
-* **VideoPress (WordPress.com).** When a shared recording was uploaded to VideoPress through Jetpack, its share page embeds the VideoPress player from videopress.com, and the plugin asks Jetpack for a short-lived playback pass so the video can play. That request sends the video's VideoPress ID to WordPress.com. Nothing is sent for screenshots or for recordings stored on your own site. [WordPress.com Terms of Service](https://wordpress.com/tos/) and [Privacy Policy](https://automattic.com/privacy/).
+* **VideoPress player (videopress.com).** When someone opens a VideoPress recording, in the Library or on a share page, the page embeds the VideoPress player from videopress.com. The player loads the video using its VideoPress ID.
+* **Recording stills (videos.files.wordpress.com and videos.videopress.com).** The Library and share pages show a VideoPress recording's still image. The browser loads it from VideoPress's file servers, using the video's VideoPress ID and, for a private video, a playback pass.
+* **Playback passes (WordPress.com, through Jetpack).** A private VideoPress video only plays or shows its still with a short-lived playback pass. When someone with access opens one, the plugin asks Jetpack to request a pass from WordPress.com, which sends the video's VideoPress ID. The pass is kept for a few minutes so it isn't requested on every view.
+
+VideoPress is provided by WordPress.com: [Terms of Service](https://wordpress.com/tos/) and [Privacy Policy](https://automattic.com/privacy/).
 
 == Installation ==
 
@@ -83,6 +87,10 @@ Not on their own. The plugin hides shots from WordPress's public listings, and i
 = Does revoking a link stop a VideoPress video? =
 
 We're still checking. Revoking a link closes its share page. Whether it also stops the VideoPress video from playing for someone who already has its VideoPress address hasn't been verified yet, so don't count on it.
+
+= What happens to my shots if I delete the plugin? =
+
+They stay. Shots are ordinary files in your Media Library, and their folders and tags are kept, so reinstalling brings the Library back as it was. Deleting the plugin removes its settings, every share link, and its cached VideoPress passes, so old share links stop working.
 
 = Does it need WordPress.com? =
 
