@@ -4,6 +4,9 @@ build/
 *.zip
 coverage/
 
+# PressShip's local WordPress.org SVN working copy (created by npm run release)
+.pressship-svn/
+
 # macOS, editor, and local state
 .DS_Store
 ._*
