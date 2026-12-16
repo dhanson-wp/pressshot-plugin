@@ -4,7 +4,7 @@ Tags: screenshots, screen recording, media library, sharing, team
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.6
+Stable tag: 1.1.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -97,6 +97,12 @@ They stay. Shots are ordinary files in your Media Library, and their folders and
 No. It works on self-hosted WordPress and on WordPress.com plans that allow plugins.
 
 == Changelog ==
+
+= 1.1.7 =
+* Share links open again on a WordPress.com site set to Private. WordPress.com started turning away signed-out REST requests on private sites before any plugin could answer, so a share page loaded without its image or video. Share pages now load their files from the link's own address (`/s/…?media=` and `?poster=`), which opens wherever the page itself does, and they don't use the REST API at all.
+* Link previews in Slack and other chat apps use the same addresses, so a shot shared from a private site shows up inline too.
+* The REST routes under `/pressshot/v1/links/` still answer on sites that let visitors use the REST API.
+* A revoked or expired share link stops working right away on WordPress.com. Its page cache could keep showing a share page, and the link's details, for up to five minutes after the link ended, whatever the page's headers said. Share pages, their files, and the link routes now tell it not to keep a copy, along with any other page cache that honors `DONOTCACHEPAGE`.
 
 = 1.1.6 =
 * Nothing changes in the plugin itself. The source now has one-line scripts for checking, packaging, and releasing it to WordPress.org.
