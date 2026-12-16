@@ -184,6 +184,21 @@ add_action(
 				'methods'             => WP_REST_Server::CREATABLE,
 				'callback'            => 'pressshot_delete_folder',
 				'permission_callback' => 'pressshot_library_permission',
+				// The callback checks the values, so a bad one gets its own message rather than the router's.
+				'args'                => array(
+					'confirm' => array(
+						'description' => 'Must be DELETE.',
+						'type'        => 'string',
+					),
+					'mode'    => array(
+						'description' => 'move or everything.',
+						'type'        => 'string',
+					),
+					'target'  => array(
+						'description' => 'Folder to move the contents into, or 0 for none.',
+						'type'        => array( 'integer', 'null' ),
+					),
+				),
 			)
 		);
 	}

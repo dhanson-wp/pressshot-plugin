@@ -77,7 +77,7 @@ function pressshot_guard_core_routes( $response, $handler, WP_REST_Request $requ
 		$url = $request->get_url_params();
 		$id  = isset( $url['id'] ) ? $url['id'] : null;
 		if ( is_scalar( $id ) && pressshot_is_shot( (int) $id ) ) {
-			return new WP_Error( 'rest_post_invalid_id', __( 'Invalid post ID.' ), array( 'status' => 404 ) ); // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- Core's own message, so a shot looks like a missing attachment.
+			return new WP_Error( 'rest_post_invalid_id', __( 'Invalid post ID.', 'pressshot' ), array( 'status' => 404 ) ); // Matches core's wording, so a shot looks like a missing attachment.
 		}
 	}
 	if ( $controller instanceof WP_REST_Terms_Controller && in_array( pressshot_terms_controller_taxonomy( $controller ), array( 'pressshot_folder', 'pressshot_tag' ), true ) ) {
