@@ -76,7 +76,7 @@ function pressshot_private_site_share_request( $wp ) {
 	if ( ! $wp instanceof WP || pressshot_share_rule() !== $wp->matched_rule || ! pressshot_private_site_sharing_enabled() ) {
 		return 'closed';
 	}
-	$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) : 'GET'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Compared against a fixed list.
+	$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET';
 	if ( ! in_array( $method, array( 'GET', 'HEAD' ), true ) || ! empty( $_POST ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only checks that nothing was posted.
 		return 'closed';
 	}

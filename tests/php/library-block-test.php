@@ -120,16 +120,19 @@ $check( 'palette with neither: no color classes', ! in_array( 'has-pressshot-the
 pressshot_library_reset_rendered();
 $check( 'not a Library page: no color classes', ! in_array( 'has-pressshot-theme-colors', get_body_class(), true ) );
 
-// Login return URL follows the real request, including a subdirectory.
+// Login return URL keeps the requested path (including a subdirectory) on the site's own host,
+// never the visitor's Host header.
 $old_host = $_SERVER['HTTP_HOST'] ?? null;
 $old_uri  = $_SERVER['REQUEST_URI'] ?? null;
-$_SERVER['HTTP_HOST']   = 'example.com';
+$_SERVER['HTTP_HOST']   = 'attacker.example';
 $_SERVER['REQUEST_URI'] = '/blog/library/?x=1';
 wp_set_current_user( 0 );
 $html = $mount();
 preg_match( '#href="([^"]+)"#', $html, $m );
 parse_str( (string) wp_parse_url( html_entity_decode( $m[1] ?? '' ), PHP_URL_QUERY ), $q );
-$check( 'login return URL equals the request URL', isset( $q['redirect_to'] ) && 1 === preg_match( '#^https?://example\.com/blog/library/\?x=1$#', $q['redirect_to'] ) );
+$site_host = wp_parse_url( home_url(), PHP_URL_HOST );
+$check( 'login return URL keeps the requested path on the site host', isset( $q['redirect_to'] ) && wp_parse_url( $q['redirect_to'], PHP_URL_HOST ) === $site_host && '/blog/library/?x=1' === wp_parse_url( $q['redirect_to'], PHP_URL_PATH ) . '?' . wp_parse_url( $q['redirect_to'], PHP_URL_QUERY ) );
+$check( 'login return URL ignores the Host header', isset( $q['redirect_to'] ) && false === strpos( $q['redirect_to'], 'attacker.example' ) );
 $_SERVER['HTTP_HOST'] = $old_host;
 $_SERVER['REQUEST_URI'] = $old_uri;
 if ( null === $old_host ) {
