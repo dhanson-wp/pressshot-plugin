@@ -4,6 +4,7 @@
   "description": "PressShot Library for WordPress",
   "files": [
     "pressshot.php",
+    "uninstall.php",
     "readme.txt",
     "LICENSE",
     "includes/",
