@@ -216,12 +216,14 @@ function pressshot_library_is_page() {
 
 /** The URL the visitor asked for, so signing in brings them back here (correct on subdirectory installs). */
 function pressshot_library_request_url() {
-	$host = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
-	$uri  = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Escaped with esc_url_raw below.
-	if ( '' === $host ) {
+	$uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+	if ( '' === $uri || '/' !== $uri[0] ) {
 		return home_url( '/' );
 	}
-	return esc_url_raw( set_url_scheme( 'http://' . $host . $uri ) );
+	// The site's own scheme and host, never the visitor's Host header. REQUEST_URI already holds any subdirectory.
+	$home = wp_parse_url( home_url() );
+	$base = $home['scheme'] . '://' . $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );
+	return $base . $uri;
 }
 
 // Before the theme prints its head and body class: spot the block in the page's content so a
