@@ -695,7 +695,12 @@ add_action(
 	'rest_api_init',
 	function () {
 		$ns     = 'pressshot/v1';
-		$expiry = array( 'expiresAt' => array( 'description' => 'ISO 8601 time the link stops working, or null for never.' ) );
+		$expiry = array(
+			'expiresAt' => array(
+				'description' => 'ISO 8601 time the link stops working, or null for never.',
+				'type'        => array( 'string', 'null' ),
+			),
+		);
 		foreach ( array( 'shot' => 'shots', 'folder' => 'folders' ) as $kind => $base ) {
 			register_rest_route(
 				$ns,
@@ -726,6 +731,9 @@ add_action(
 				)
 			);
 		}
+		// The three /links/ routes below are public by design: they serve anyone-with-the-link shares.
+		// Each callback checks the token (32 letters and digits, compared with hash_equals), its expiry,
+		// and that the shot or folder isn't in the Trash, and serves only shots the link covers.
 		// The token patterns accept anything so a malformed token gets our 404, not the router's.
 		register_rest_route(
 			$ns,
@@ -733,7 +741,7 @@ add_action(
 			array(
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => 'pressshot_get_link',
-				'permission_callback' => '__return_true',
+				'permission_callback' => '__return_true', // Public share link; the callback checks the token.
 			)
 		);
 		register_rest_route(
@@ -742,7 +750,7 @@ add_action(
 			array(
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => 'pressshot_get_link_media',
-				'permission_callback' => '__return_true',
+				'permission_callback' => '__return_true', // Public share link; the callback checks the token.
 				// Deliberately no args: the router must not reject a bad size or download value. Any size but "medium" or "large" is the full file, and every failure is our one 404.
 			)
 		);
@@ -752,7 +760,7 @@ add_action(
 			array(
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => 'pressshot_get_link_poster',
-				'permission_callback' => '__return_true',
+				'permission_callback' => '__return_true', // Public share link; the callback checks the token.
 			)
 		);
 	}

@@ -171,6 +171,7 @@ function pressshot_videopress_pass_ttl( $pass ) {
 	$ttl   = PRESSSHOT_VIDEOPRESS_PASS_REUSE;
 	$parts = explode( '.', $pass );
 	if ( 3 === count( $parts ) ) {
+		// Reads only the exp claim from the VideoPress pass, a JWT whose payload is base64url-encoded JSON.
 		$claims = json_decode( (string) base64_decode( strtr( $parts[1], '-_', '+/' ) ), true );
 		if ( is_array( $claims ) && isset( $claims['exp'] ) && is_numeric( $claims['exp'] ) ) {
 			$ttl = min( $ttl, (int) $claims['exp'] - time() - PRESSSHOT_VIDEOPRESS_PASS_MARGIN );
