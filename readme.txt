@@ -4,7 +4,7 @@ Tags: screenshots, screen recording, media library, sharing, team
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.4
+Stable tag: 1.1.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -97,6 +97,13 @@ They stay. Shots are ordinary files in your Media Library, and their folders and
 No. It works on self-hosted WordPress and on WordPress.com plans that allow plugins.
 
 == Changelog ==
+
+= 1.1.5 =
+* Deleting the plugin now cleans up after itself: its settings, every share link, and its cached VideoPress passes go. Your shots stay in the Media Library with their folders and tags, so reinstalling brings the Library back.
+* The External services section now names every place VideoPress is used: the player in the Library and on share pages, recording stills, and the playback passes for private videos.
+* The sign-in link on `/shots` always points back to your own site's address, whatever address the visitor's browser sent.
+* Ready for WordPress.org review: input from the server is sanitized, the public share-link routes say why they're public, REST settings have types, every message uses the plugin's text domain, and rewrite rules are rebuilt from wp-admin instead of on every request after an update.
+* A recording's still that fails to load still falls back to the Recording tile, now without inline script.
 
 = 1.1.4 =
 * The plugin page now says how Slack shows a share link: as a preview card with the shot as a thumbnail beside its name. Nothing changes in the plugin itself.
