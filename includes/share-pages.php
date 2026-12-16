@@ -54,7 +54,10 @@ function pressshot_share_deactivate() {
 	delete_option( 'pressshot_rewrite_version' );
 }
 
-/** A changed plugin version (for example after syncing new code into a site) re-flushes once, so a new rule needs no manual flush. */
+/**
+ * After an update, rebuild the rewrite rules once so a new share rule works without a manual flush.
+ * Runs on admin_init, not on every front-end request, and only when the stored version differs.
+ */
 function pressshot_share_maybe_flush() {
 	if ( get_option( 'pressshot_rewrite_version' ) !== PRESSSHOT_VERSION ) {
 		flush_rewrite_rules( false );
@@ -63,7 +66,7 @@ function pressshot_share_maybe_flush() {
 	}
 	return false;
 }
-add_action( 'init', 'pressshot_share_maybe_flush', 99 );
+add_action( 'admin_init', 'pressshot_share_maybe_flush' );
 
 add_action(
 	'init',
@@ -339,7 +342,7 @@ function pressshot_share_folder_html( array $view, $page_url, array $attributes 
 		} elseif ( ! empty( $shot['posterUrl'] ) ) {
 			// The still sits over the Recording tile, which shows again if the still fails to load.
 			$thumb = sprintf(
-				'<span class="pressshot-share__recording"><span class="pressshot-share__placeholder">%s</span><img class="pressshot-share__poster" src="%s" alt="" loading="lazy" onerror="this.remove()"><span class="pressshot-share__play" aria-hidden="true"></span></span>',
+				'<span class="pressshot-share__recording"><span class="pressshot-share__placeholder">%s</span><img class="pressshot-share__poster" src="%s" alt="" loading="lazy" data-wp-init="callbacks.checkPoster" data-wp-on--error="actions.hidePoster"><span class="pressshot-share__play" aria-hidden="true"></span></span>',
 				esc_html__( 'Recording', 'pressshot' ),
 				esc_url( pressshot_share_media_url( $shot['posterUrl'] ) )
 			);
