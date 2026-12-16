@@ -50,7 +50,7 @@ function pressshot_share_preview_tags() {
 	$width  = 0;
 	$height = 0;
 	if ( $shot ) {
-		// Built from the plain token address, never pressshot_share_media_url(): a signed-in visitor's nonce must not leak into a preview.
+		// Built from the plain token address, the same one a signed-out visitor gets.
 		$public = pressshot_public_shot( $shot, $token );
 		$title  = $public['title'];
 		if ( 'screenshot' === $public['kind'] && $public['mediaUrl'] ) {

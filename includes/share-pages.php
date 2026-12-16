@@ -100,20 +100,119 @@ function pressshot_share_is_request() {
 	return '' !== pressshot_share_token() && pressshot_request_matched_rule( pressshot_share_rule() );
 }
 
-/**
- * A share page's media address. For a signed-in visitor it carries their REST nonce, because a private
- * WordPress.com site refuses REST requests that only bring a cookie (the media would never load).
- * Signed-out visitors get the plain token address. Share pages are never cached, so the nonce stays per person.
- */
-function pressshot_share_media_url( $url ) {
-	return is_user_logged_in() ? add_query_arg( '_wpnonce', wp_create_nonce( 'wp_rest' ), $url ) : $url;
-}
-
 /** The shot id in ?shot=, or 0. */
 function pressshot_share_requested_shot() {
 	$shot = isset( $_GET['shot'] ) ? sanitize_text_field( wp_unslash( $_GET['shot'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only page.
 	return is_string( $shot ) && ctype_digit( $shot ) && strlen( $shot ) < 15 ? (int) $shot : 0;
 }
+
+/*
+ * A share link's files. /s/{token}?media={id} streams a shot the link covers (with ?size= and
+ * ?download=1), and /s/{token}?poster={id} sends a recording's VideoPress still. They ride the share
+ * page's own rewrite rule, so they need no new rule and no flush, and they are answered during
+ * parse_request, before the main query runs.
+ *
+ * They are answered at priority 101, just after a private WordPress.com site's page gate (100). The
+ * gate decides as it does for the page: a member of the site gets through, and a visitor gets through
+ * only when the site shares on Private and the link is live (see private-site.php). Share pages use
+ * these addresses rather than the REST routes under /pressshot/v1/links/, which WordPress.com closes to
+ * visitors on a private site before any plugin can answer.
+ */
+
+/** The query keys a share page or file request may carry. Anything else is redirected away on a private site. */
+function pressshot_share_query_keys() {
+	return array( 'shot', 'media', 'poster', 'size', 'download' );
+}
+
+/** The address of a share link's file: $kind is 'media' or 'poster'. */
+function pressshot_share_file_url( $token, $kind, $shot_id ) {
+	return add_query_arg( $kind, (int) $shot_id, pressshot_link_url( $token ) );
+}
+
+/**
+ * The file this request asks for: array( 'kind', 'shot', 'size', 'download' ), or null for a page
+ * request. 'shot' stays the raw (sanitized) string, so the link handlers reject a non-number with the one 404.
+ */
+function pressshot_share_file_request() {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Public, read-only file addresses.
+	foreach ( array( 'media', 'poster' ) as $kind ) {
+		if ( isset( $_GET[ $kind ] ) ) {
+			$read = function ( $key ) {
+				return isset( $_GET[ $key ] ) && is_string( $_GET[ $key ] ) ? sanitize_text_field( wp_unslash( $_GET[ $key ] ) ) : '';
+			};
+			return array(
+				'kind'     => $kind,
+				'shot'     => $read( $kind ),
+				'size'     => 'media' === $kind ? $read( 'size' ) : '',
+				'download' => 'media' === $kind && '1' === $read( 'download' ) ? '1' : '',
+			);
+		}
+	}
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
+	return null;
+}
+
+/**
+ * The answer to a share link file request, or null when $wp isn't one. Built by the same handlers as
+ * the REST routes, so a link, its expiry, the Trash, and what a folder covers are checked the same way,
+ * and every failure is the same 404.
+ */
+function pressshot_share_file_response( $wp ) {
+	if ( ! $wp instanceof WP || pressshot_share_rule() !== $wp->matched_rule ) {
+		return null;
+	}
+	$file   = pressshot_share_file_request();
+	$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET';
+	if ( ! $file || ! in_array( $method, array( 'GET', 'HEAD' ), true ) ) {
+		return null;
+	}
+	$token   = isset( $wp->query_vars['pressshot_share'] ) && is_string( $wp->query_vars['pressshot_share'] ) ? $wp->query_vars['pressshot_share'] : '';
+	$request = new WP_REST_Request( $method );
+	$request->set_url_params(
+		array(
+			'token' => $token,
+			'shot'  => $file['shot'],
+		)
+	);
+	$request->set_query_params( array_filter( array( 'size' => $file['size'], 'download' => $file['download'] ) ) );
+	if ( ! empty( $_SERVER['HTTP_RANGE'] ) ) {
+		$request->set_header( 'range', sanitize_text_field( wp_unslash( $_SERVER['HTTP_RANGE'] ) ) );
+	}
+	return 'poster' === $file['kind'] ? pressshot_get_link_poster( $request ) : pressshot_get_link_media( $request );
+}
+
+/** Sends a share link file response: its status and headers, then the file, the redirect, or the error. */
+function pressshot_share_send_file( WP_REST_Response $response, $method ) {
+	status_header( $response->get_status() );
+	foreach ( $response->get_headers() as $name => $value ) {
+		header( $name . ': ' . $value );
+	}
+	if ( $response instanceof PressShot_Media_Response ) {
+		$response->prepare_output();
+		$response->emit( $method );
+		return;
+	}
+	if ( $response->is_error() ) {
+		header( 'Content-Type: text/plain; charset=utf-8' );
+		header( 'X-Content-Type-Options: nosniff' );
+		if ( 'HEAD' !== $method ) {
+			$error = $response->as_error();
+			echo esc_html( $error->get_error_message() );
+		}
+	}
+}
+
+add_action(
+	'parse_request',
+	function ( $wp ) {
+		$response = pressshot_share_file_response( $wp );
+		if ( $response instanceof WP_REST_Response ) {
+			pressshot_share_send_file( $response, isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET' );
+			exit;
+		}
+	},
+	101
+);
 
 /** The share page is its own request: not the blog, not a 404 (the page sets its own status). */
 add_filter(
@@ -295,10 +394,10 @@ function pressshot_share_bar( $name, $actions, array $attributes = array(), $con
  */
 function pressshot_share_shot_html( array $shot, $back_url = '', array $attributes = array(), $content = '' ) {
 	if ( $shot['mediaUrl'] && 'recording' === $shot['kind'] ) {
-		$media = sprintf( '<video controls playsinline preload="metadata" src="%s"></video>', esc_url( pressshot_share_media_url( $shot['mediaUrl'] ) ) );
+		$media = sprintf( '<video controls playsinline preload="metadata" src="%s"></video>', esc_url( $shot['mediaUrl'] ) );
 	} elseif ( $shot['mediaUrl'] ) {
 		$size  = $shot['width'] && $shot['height'] ? sprintf( ' width="%d" height="%d"', $shot['width'], $shot['height'] ) : '';
-		$media = sprintf( '<img src="%s" alt="%s"%s>', esc_url( pressshot_share_media_url( $shot['mediaUrl'] ) ), esc_attr( $shot['title'] ), $size );
+		$media = sprintf( '<img src="%s" alt="%s"%s>', esc_url( $shot['mediaUrl'] ), esc_attr( $shot['title'] ), $size );
 	} elseif ( $shot['videopressGuid'] ) {
 		// Only reached for a live link, so this is where a revoked link stops getting passes.
 		$pass  = pressshot_videopress_pass( $shot['videopressGuid'] );
@@ -315,7 +414,7 @@ function pressshot_share_shot_html( array $shot, $back_url = '', array $attribut
 		return '';
 	}
 	$download = $shot['downloadUrl']
-		? sprintf( '<a class="pressshot-share__download wp-element-button" href="%s" download>%s</a>', esc_url( pressshot_share_media_url( $shot['downloadUrl'] ) ), esc_html__( 'Download', 'pressshot' ) )
+		? sprintf( '<a class="pressshot-share__download wp-element-button" href="%s" download>%s</a>', esc_url( $shot['downloadUrl'] ), esc_html__( 'Download', 'pressshot' ) )
 		: '';
 	return pressshot_share_bar( $shot['title'], $download . pressshot_share_copy_button(), $attributes, $content, $back_url )
 		. '<div class="pressshot-share__stage"><div class="pressshot-share__media">' . $media . '</div></div>';
@@ -338,13 +437,13 @@ function pressshot_share_folder_html( array $view, $page_url, array $attributes 
 	foreach ( $view['shots'] as $shot ) {
 		$href = esc_url( add_query_arg( 'shot', $shot['id'], $page_url ) );
 		if ( $shot['mediaUrl'] && 'screenshot' === $shot['kind'] ) {
-			$thumb = sprintf( '<img src="%s" alt="" loading="lazy">', esc_url( pressshot_share_media_url( add_query_arg( 'size', 'medium', $shot['mediaUrl'] ) ) ) );
+			$thumb = sprintf( '<img src="%s" alt="" loading="lazy">', esc_url( add_query_arg( 'size', 'medium', $shot['mediaUrl'] ) ) );
 		} elseif ( ! empty( $shot['posterUrl'] ) ) {
 			// The still sits over the Recording tile, which shows again if the still fails to load.
 			$thumb = sprintf(
 				'<span class="pressshot-share__recording"><span class="pressshot-share__placeholder">%s</span><img class="pressshot-share__poster" src="%s" alt="" loading="lazy" data-wp-init="callbacks.checkPoster" data-wp-on--error="actions.hidePoster"><span class="pressshot-share__play" aria-hidden="true"></span></span>',
 				esc_html__( 'Recording', 'pressshot' ),
-				esc_url( pressshot_share_media_url( $shot['posterUrl'] ) )
+				esc_url( $shot['posterUrl'] )
 			);
 		} else {
 			$thumb = '<span class="pressshot-share__placeholder">' . esc_html__( 'Recording', 'pressshot' ) . '</span>';

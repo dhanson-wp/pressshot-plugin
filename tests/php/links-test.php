@@ -81,7 +81,7 @@ wp_set_current_user( 0 );
 $view = $call( 'GET', "/pressshot/v1/links/$token" );
 $data = $view->get_data();
 $check( 'signed-out visitor reads the shot', 200 === $view->get_status() && 'shot' === $data['kind'] && $shot_a === $data['shots'][0]['id'] && array() === $data['folders'] );
-$check( 'PublicShot media URLs point at the token route', false !== strpos( $data['shots'][0]['mediaUrl'], "/links/$token/shots/$shot_a/media" ) && false !== strpos( $data['shots'][0]['downloadUrl'], 'download=1' ) );
+$check( 'PublicShot media URLs point at the share page\'s file address', pressshot_share_file_url( $token, 'media', $shot_a ) === $data['shots'][0]['mediaUrl'] && false !== strpos( $data['shots'][0]['downloadUrl'], 'download=1' ) );
 $check( 'PublicShot exposes no author or token field', ! isset( $data['shots'][0]['author'] ) && ! isset( $data['shots'][0]['token'] ) );
 $media = $call( 'GET', "/pressshot/v1/links/$token/shots/$shot_a/media" );
 $check( 'signed-out visitor gets the media bytes', 200 === $media->get_status() && $emit( $media ) === $png );
