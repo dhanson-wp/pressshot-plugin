@@ -100,6 +100,22 @@ function pressshot_share_is_request() {
 	return '' !== pressshot_share_token() && pressshot_request_matched_rule( pressshot_share_rule() );
 }
 
+/**
+ * Keeps a full-page cache from saving this response. A share link has to stop working the moment it's
+ * revoked or expires, so neither its page nor its files may be served from a cache. Cache-Control alone
+ * isn't enough: WordPress.com's Batcache saves any signed-out page that's asked for twice in two
+ * minutes, whatever its headers say, and keeps it for five. batcache_cancel() stops that, and
+ * DONOTCACHEPAGE is the flag most other page-cache plugins honor.
+ */
+function pressshot_share_skip_page_cache() {
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- The page-cache convention's own name.
+	}
+	if ( function_exists( 'batcache_cancel' ) ) {
+		batcache_cancel();
+	}
+}
+
 /** The shot id in ?shot=, or 0. */
 function pressshot_share_requested_shot() {
 	$shot = isset( $_GET['shot'] ) ? sanitize_text_field( wp_unslash( $_GET['shot'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only page.
@@ -249,6 +265,7 @@ add_action(
 		$wp_query->is_home = false;
 		$wp_query->is_404  = false;
 		nocache_headers();
+		pressshot_share_skip_page_cache();
 	},
 	1
 );

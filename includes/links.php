@@ -623,10 +623,12 @@ function pressshot_link_view( array $link ) {
 }
 
 /**
- * Marks an anonymous response as private and unindexed, success or failure, so a hosted page
- * cache can't keep serving a revoked link. A media response keeps its own stricter Cache-Control.
+ * Marks an anonymous response as private and unindexed, success or failure, and keeps full-page
+ * caches from saving it, so a hosted page cache can't keep serving a revoked link. A media response
+ * keeps its own stricter Cache-Control. The REST routes and the share page's file addresses both use this.
  */
 function pressshot_link_private_response( $result ) {
+	pressshot_share_skip_page_cache();
 	$response = is_wp_error( $result ) ? rest_convert_error_to_response( $result ) : rest_ensure_response( $result );
 	if ( empty( $response->get_headers()['Cache-Control'] ) ) {
 		$response->header( 'Cache-Control', 'private, no-store' );
