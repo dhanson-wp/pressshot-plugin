@@ -95,7 +95,11 @@ function pressshot_private_site_plain_share_url( $token ) {
 	$file = pressshot_share_file_request();
 	if ( $file ) {
 		$url = pressshot_share_file_url( $token, $file['kind'], ctype_digit( $file['shot'] ) ? (int) $file['shot'] : 0 );
-		return add_query_arg( array_filter( array( 'size' => $file['size'], 'download' => $file['download'] ) ), $url );
+		$args = array(
+			'size'     => $file['size'],
+			'download' => $file['download'],
+		);
+		return add_query_arg( array_filter( $args ), $url );
 	}
 	$url  = pressshot_link_url( $token );
 	$shot = pressshot_share_requested_shot();

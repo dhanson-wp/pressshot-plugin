@@ -190,7 +190,14 @@ function pressshot_share_file_response( $wp ) {
 			'shot'  => $file['shot'],
 		)
 	);
-	$request->set_query_params( array_filter( array( 'size' => $file['size'], 'download' => $file['download'] ) ) );
+	$request->set_query_params(
+		array_filter(
+			array(
+				'size'     => $file['size'],
+				'download' => $file['download'],
+			)
+		)
+	);
 	if ( ! empty( $_SERVER['HTTP_RANGE'] ) ) {
 		$request->set_header( 'range', sanitize_text_field( wp_unslash( $_SERVER['HTTP_RANGE'] ) ) );
 	}
