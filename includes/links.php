@@ -533,7 +533,10 @@ function pressshot_link_unavailable() {
 	return new WP_Error( 'pressshot_link_unavailable', __( 'This link is no longer available.', 'pressshot' ), array( 'status' => 404 ) );
 }
 
-/** What a visitor sees of one shot. Media URLs carry the token. */
+/**
+ * What a visitor sees of one shot. Media URLs carry the token and point at the share page's own
+ * address (/s/{token}?media={id}), which opens wherever the page does, private WordPress.com sites included.
+ */
 function pressshot_public_shot( $id, $token ) {
 	$id    = (int) $id;
 	$post  = get_post( $id );
@@ -542,7 +545,7 @@ function pressshot_public_shot( $id, $token ) {
 	$meta  = is_array( $meta ) ? $meta : array();
 	$guid  = pressshot_videopress_guid( $id );
 	$local = ! pressshot_is_videopress_only( $id );
-	$base  = rest_url( 'pressshot/v1/links/' . $token . '/shots/' . $id . '/media' );
+	$base  = pressshot_share_file_url( $token, 'media', $id );
 	return array(
 		'id'             => $id,
 		'title'          => $post->post_title,
@@ -553,7 +556,7 @@ function pressshot_public_shot( $id, $token ) {
 		'videopressGuid' => $guid,
 		'mediaUrl'       => $local ? $base : null,
 		'downloadUrl'    => $local ? add_query_arg( 'download', '1', $base ) : null,
-		'posterUrl'      => $guid && pressshot_videopress_poster( $id ) ? rest_url( 'pressshot/v1/links/' . $token . '/shots/' . $id . '/poster' ) : null,
+		'posterUrl'      => $guid && pressshot_videopress_poster( $id ) ? pressshot_share_file_url( $token, 'poster', $id ) : null,
 	);
 }
 

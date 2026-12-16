@@ -135,7 +135,7 @@ $check( 'an uncapped stream sends everything', 65536 * 10 === strlen( $emit( $fu
 // Shot share page.
 $html = $render( $token );
 $check( 'shot page shows the title', false !== strpos( $html, 'Quarterly chart ' . $tag ) );
-$check( 'shot page image uses the token media URL', 1 === preg_match( '#<img src="[^"]*' . preg_quote( "/links/$token/shots/$shot/media", '#' ) . '"#', $html ) );
+$check( 'shot page image uses the share page\'s file address', false !== strpos( $html, '<img src="' . esc_url( pressshot_share_file_url( $token, 'media', $shot ) ) . '"' ) );
 $check( 'shot page has a Download button on the token download URL', 1 === preg_match( '#<a [^>]*href="[^"]*' . $token . '[^"]*download=1[^"]*"[^>]*>Download</a>#', $html ) );
 $check( 'shot page has a Copy link button', false !== strpos( $html, 'data-wp-on--click="actions.copy"' ) && false !== strpos( $html, 'Copy link' ) );
 $check( 'shot page carries the page URL for copying', 1 === preg_match( '#data-wp-context=\'\{[^\']*' . preg_quote( str_replace( '/', '\\/', pressshot_link_url( $token ) ), '#' ) . '#', $html ) );

@@ -3,12 +3,13 @@
  * Share links on a private WordPress.com site.
  *
  * A WordPress.com site set to Private turns away anyone who isn't on the site, before PressShot's
- * share page or link routes run: the page request gets the "You need to be logged in" screen and
- * REST gets a private_site 403. A share link is meant for people outside the site, so a site can
- * choose to let a live link (and only a live link) through:
+ * share page runs: the page request gets the "You need to be logged in" screen. A share link is meant
+ * for people outside the site, so a site can choose to let a live link (and only a live link) through
+ * to the /s/{token} page and its files (?media= and ?poster=, see share-pages.php).
  *
- * - the /s/{token} page, and
- * - the anonymous link routes under /pressshot/v1/links/{token}.
+ * REST stays closed. WordPress.com refuses a visitor's REST request on a private site before it is
+ * routed (rest_pre_dispatch, at the first and the last priority), so the anonymous link routes under
+ * /pressshot/v1/links/{token} can't be opened there, and share pages don't use them.
  *
  * This is off until the site turns it on (see pressshot_private_site_sharing_enabled()), because a
  * site set to Private has said nothing on it is public.
@@ -16,11 +17,12 @@
  * What gets through is kept to the link itself:
  *
  * - The page gate is skipped only for a plain GET or HEAD of /s/{token}, with nothing in the query
- *   string but ?shot=. WordPress lets a query string add query variables to any URL, and everything
- *   after the gate would act on them: ?feed=comments-rss2 would print the site's comments and
- *   ?sitemap= would list its pages. A live link with anything extra is redirected to the plain URL.
+ *   string but the share page's own keys (?shot=, and ?media=, ?poster=, ?size=, ?download= for its
+ *   files). WordPress lets a query string add query variables to any URL, and everything after the
+ *   gate would act on them: ?feed=comments-rss2 would print the site's comments and ?sitemap= would
+ *   list its pages. A live link with anything extra is redirected to the plain URL.
  * - The page is drawn without the theme's header and footer, which would show the site's menu.
- * - The REST gate is never removed. The three link routes are answered ahead of it.
+ * - The REST gate is never touched.
  *
  * An unknown, revoked, or expired token still meets the site's gate, and everything else on the site
  * stays private. WordPress.com still shows the site name as "Private Site" to visitors.
@@ -30,9 +32,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** WordPress.com's page gate (parse_request, priority 100) and REST gate (rest_dispatch_request, priority 10). */
+/** WordPress.com's page gate (parse_request, priority 100). */
 const PRESSSHOT_PRIVATE_SITE_PAGE_GATE = '\Private_Site\parse_request';
-const PRESSSHOT_PRIVATE_SITE_REST_GATE = '\Private_Site\rest_dispatch_request';
 
 /**
  * Whether this site lets share links open while it is set to Private. Off by default. Turn it on with
@@ -66,7 +67,7 @@ function pressshot_private_site_remove_gate( $hook, $callback, $priority ) {
 /**
  * What to do with a page request on a private site:
  *
- * - 'open':     a plain GET or HEAD of a live link's /s/{token} page. Skip the gate.
+ * - 'open':     a plain GET or HEAD of a live link's /s/{token} page or one of its files. Skip the gate.
  * - 'redirect': a live link's page with extra query variables or query string. Send it to the plain URL.
  * - 'closed':   anything else. Leave the gate alone.
  *
@@ -85,12 +86,17 @@ function pressshot_private_site_share_request( $wp ) {
 		return 'closed';
 	}
 	$extra_vars  = array_diff( array_keys( $wp->query_vars ), array( 'pressshot_share' ) );
-	$extra_query = array_diff( array_keys( $_GET ), array( 'shot' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only the names are read.
+	$extra_query = array_diff( array_keys( $_GET ), pressshot_share_query_keys() ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only the names are read.
 	return $extra_vars || $extra_query ? 'redirect' : 'open';
 }
 
-/** A live link's plain page address: /s/{token}, keeping a valid ?shot=. */
+/** A live link's plain address: /s/{token}, keeping a valid ?shot=, or the file it asked for. */
 function pressshot_private_site_plain_share_url( $token ) {
+	$file = pressshot_share_file_request();
+	if ( $file ) {
+		$url = pressshot_share_file_url( $token, $file['kind'], ctype_digit( $file['shot'] ) ? (int) $file['shot'] : 0 );
+		return add_query_arg( array_filter( array( 'size' => $file['size'], 'download' => $file['download'] ) ), $url );
+	}
 	$url  = pressshot_link_url( $token );
 	$shot = pressshot_share_requested_shot();
 	return $shot ? add_query_arg( 'shot', $shot, $url ) : $url;
@@ -126,23 +132,3 @@ add_filter(
 	},
 	100
 );
-
-/**
- * REST: a read of a live link's routes is answered here, one step ahead of WordPress.com's gate,
- * which leaves an answer it is handed alone. The gate itself stays hooked, so nothing else
- * dispatched in the same PHP request gets through. Keyed on the matched handler, not the path.
- */
-function pressshot_private_site_answer_link_route( $result, $request, $route = '', $handler = array() ) {
-	if ( null !== $result || ! $request instanceof WP_REST_Request || ! in_array( $request->get_method(), array( 'GET', 'HEAD' ), true ) ) {
-		return $result;
-	}
-	$callback = is_array( $handler ) && isset( $handler['callback'] ) ? $handler['callback'] : null;
-	if ( ! in_array( $callback, array( 'pressshot_get_link', 'pressshot_get_link_media', 'pressshot_get_link_poster' ), true ) ) {
-		return $result;
-	}
-	if ( false === pressshot_private_site_gate_priority( 'rest_dispatch_request', PRESSSHOT_PRIVATE_SITE_REST_GATE ) || ! pressshot_private_site_sharing_enabled() ) {
-		return $result;
-	}
-	return pressshot_link_resolve( (string) $request['token'] ) ? call_user_func( $callback, $request ) : $result;
-}
-add_filter( 'rest_dispatch_request', 'pressshot_private_site_answer_link_route', 9, 4 );
