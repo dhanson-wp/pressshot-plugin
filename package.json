@@ -23,7 +23,11 @@
     "test:js": "wp-scripts test-unit-jest",
     "test:php": "bin/test-php.sh",
     "plugin-zip": "npm run build && wp-scripts plugin-zip --root-folder=pressshot && bin/check-zip.sh",
-    "check-zip": "bin/check-zip.sh"
+    "check-zip": "bin/check-zip.sh",
+    "verify": "npm run build && npx -y pressship verify .",
+    "pack": "npm run build && npx -y pressship pack . && bin/check-zip.sh pressshot.zip",
+    "release:dry": "npm run build && npx -y pressship release . --slug pressshot --username dhansondesigns --dry-run",
+    "release": "npm run build && npx -y pressship release . --slug pressshot --username dhansondesigns"
   },
   "repository": {
     "type": "git",

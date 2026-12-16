@@ -41,6 +41,17 @@ The PressShot Library for WordPress: shots, folders, tags, share links, and Tras
 - `npm run build`, `npm start`, and `npm run test:js` use `@wordpress/scripts`.
 - `npm run plugin-zip` builds the app, then writes `pressshot-plugin.zip` with a `pressshot/` folder inside, then runs `bin/check-zip.sh`, which fails if `build/library.js` or `build/library.asset.php` is missing from the ZIP. The `files` field in `package.json` decides what goes in.
 
+### Releasing to WordPress.org
+
+`build/` isn't committed, so every script below rebuilds the Library app first. They use [PressShip](https://github.com/Automattic/pressship).
+
+- `npm run verify` runs the WordPress.org readme validator and Plugin Check.
+- `npm run pack` writes `pressshot.zip` the way WordPress.org will see it, then checks the built app is inside. `.pressshipignore` decides what goes in: `build/` is included, and `.wordpress-org/`, `bin/`, `docs/`, and `tests/` are left out.
+- `npm run release:dry` prints the SVN plan without committing.
+- `npm run release` commits trunk to `plugins.svn.wordpress.org/pressshot`, tags the version from `pressshot.php`, and copies `.wordpress-org/` to the listing's assets. It uses the SVN password PressShip has saved, and asks for it the first time. The SVN repository only exists once WordPress.org approves the plugin.
+
+Before a release, bump the version in `pressshot.php` (header and `PRESSSHOT_VERSION`), `readme.txt` (`Stable tag`), and `package.json`, and add a changelog entry.
+
 Tests share `tests/php/harness.php`, which provides `$check`, `$call`, `$make_user`, and `$make_shot`, and removes only the users and attachments it created.
 
 ## License
