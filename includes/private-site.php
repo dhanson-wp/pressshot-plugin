@@ -110,6 +110,7 @@ function pressshot_private_site_open_share_page( $wp ) {
 	$state = pressshot_private_site_share_request( $wp );
 	if ( 'redirect' === $state ) {
 		nocache_headers();
+		pressshot_share_skip_page_cache();
 		wp_safe_redirect( pressshot_private_site_plain_share_url( $wp->query_vars['pressshot_share'] ), 302, 'PressShot' );
 		exit;
 	}

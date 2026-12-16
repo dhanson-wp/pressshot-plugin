@@ -70,7 +70,7 @@ No. `/shots` and the share pages at `/s/…` need pretty permalinks.
 
 = Can I use a page cache? =
 
-Yes, but never serve `/shots` from a shared page cache. The Library page carries a REST nonce that belongs to the person viewing it. Most caches skip signed-in visitors already; if yours doesn't, exclude `/shots` and `/s/`.
+Yes. Share pages and their files at `/s/…` tell page caches not to keep a copy, so a revoked link stops working right away. That covers WordPress.com's own page cache and any cache that honors `DONOTCACHEPAGE`; if yours ignores both, exclude `/s/`. Never serve `/shots` from a shared page cache either: the Library page carries a REST nonce that belongs to the person viewing it. Most caches skip signed-in visitors already; if yours doesn't, exclude `/shots`.
 
 = Can I change the /shots address? =
 
