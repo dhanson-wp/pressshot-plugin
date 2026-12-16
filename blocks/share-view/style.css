@@ -223,6 +223,9 @@
 	height: 100%;
 	object-fit: cover;
 }
+.pressshot-share__recording .pressshot-share__poster[hidden] {
+	display: none;
+}
 .pressshot-share__play {
 	position: absolute;
 	top: 50%;

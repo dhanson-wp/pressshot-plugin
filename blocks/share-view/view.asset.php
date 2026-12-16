@@ -1,5 +1,15 @@
 <?php
+/**
+ * Script module dependencies and version for the share view.
+ *
+ * @package PressShot
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 return array(
 	'dependencies' => array( '@wordpress/interactivity' ),
-	'version'      => '0.2.0',
+	'version'      => PRESSSHOT_VERSION,
 );
