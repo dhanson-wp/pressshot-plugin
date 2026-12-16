@@ -4,7 +4,7 @@ Tags: screenshots, screen recording, media library, sharing, team
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.5
+Stable tag: 1.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -97,6 +97,9 @@ They stay. Shots are ordinary files in your Media Library, and their folders and
 No. It works on self-hosted WordPress and on WordPress.com plans that allow plugins.
 
 == Changelog ==
+
+= 1.1.6 =
+* Nothing changes in the plugin itself. The source now has one-line scripts for checking, packaging, and releasing it to WordPress.org.
 
 = 1.1.5 =
 * Deleting the plugin now cleans up after itself: its settings, every share link, and its cached VideoPress passes go. Your shots stay in the Media Library with their folders and tags, so reinstalling brings the Library back.
