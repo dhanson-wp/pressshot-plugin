@@ -50,37 +50,66 @@ $register = function ( $id, $guid = null ) use ( $call ) {
 	}
 	return $call( 'POST', "/pressshot/v1/captures/$id/register", $params );
 };
+/** The name the plugin gives the current user for one recording. */
+$ask_name = function () use ( $call ) {
+	return (string) ( $call( 'POST', '/pressshot/v1/recordings/name' )->get_data()['name'] ?? '' );
+};
+/** Titles a video the way VideoPress does: the lowercase filename, with the dot turned into a dash. */
+$titled = function ( $id, $name ) {
+	wp_update_post( array( 'ID' => $id, 'post_title' => sanitize_title( $name . '.mp4' ) ) );
+	return $id;
+};
 $author_of = function ( $id ) {
 	clean_post_cache( $id );
 	return (int) get_post( $id )->post_author;
 };
 
-// Claiming a fresh VideoPress video.
-$fresh = $make_vp( 'GuIdAaa1' );
+// Asking for a recording name.
 wp_set_current_user( $a );
-$check( 'claim: without the VideoPress ID is refused', 403 === $register( $fresh )->get_status() && $site === $author_of( $fresh ) );
-$check( 'claim: a wrong VideoPress ID is refused', 403 === $register( $fresh, 'GuIdZzz9' )->get_status() && $site === $author_of( $fresh ) && ! pressshot_is_shot( $fresh ) );
-$r = $register( $fresh, 'GuIdAaa1' );
-$check( 'claim: the right ID registers it', 200 === $r->get_status() && $fresh === $r->get_data()['id'] && 1 === preg_match( '#/s/[A-Za-z0-9]{32}$#', (string) $r->get_data()['shareUrl'] ) );
+$name = $ask_name();
+$check( 'name: has the agreed shape', 1 === preg_match( '/^pressshot-[a-f0-9]{16}-[a-f0-9]{32}$/', $name ) );
+$check( 'name: every one is different', $name !== $ask_name() );
+$check( 'name: the response is never cached', 'private, no-store' === ( $call( 'POST', '/pressshot/v1/recordings/name' )->get_headers()['Cache-Control'] ?? '' ) );
+wp_set_current_user( $reader );
+$check( 'name: a subscriber is refused', 403 === $call( 'POST', '/pressshot/v1/recordings/name' )->get_status() );
+wp_set_current_user( 0 );
+$check( 'name: signed out is refused', 401 === $call( 'POST', '/pressshot/v1/recordings/name' )->get_status() );
+
+// Claiming a fresh VideoPress video.
+$fresh = $titled( $make_vp( 'GuIdAaa1' ), $name );
+wp_set_current_user( $b );
+$check( 'claim: a teammate with the VideoPress ID is refused', 403 === $register( $fresh, 'GuIdAaa1' )->get_status() && $site === $author_of( $fresh ) && ! pressshot_is_shot( $fresh ) );
+wp_set_current_user( $a );
+$r = $register( $fresh );
+$check( 'claim: the person who asked for the name registers it', 200 === $r->get_status() && $fresh === $r->get_data()['id'] && 1 === preg_match( '#/s/[A-Za-z0-9]{32}$#', (string) $r->get_data()['shareUrl'] ) );
 $check( 'claim: the uploader becomes its owner', $a === $author_of( $fresh ) && pressshot_is_shot( $fresh ) );
-$check( 'claim: registering again is fine', 200 === $register( $fresh, 'GuIdAaa1' )->get_status() && $a === $author_of( $fresh ) );
+$check( 'claim: registering again is fine', 200 === $register( $fresh )->get_status() && $a === $author_of( $fresh ) );
 wp_set_current_user( $b );
 $check( 'claim: a registered shot can\'t be taken by someone else', 403 === $register( $fresh, 'GuIdAaa1' )->get_status() && $a === $author_of( $fresh ) );
 
-$old = $make_vp( 'GuIdOld1', null, HOUR_IN_SECONDS );
-$check( 'claim: an hour-old video is refused', 403 === $register( $old, 'GuIdOld1' )->get_status() && $site === $author_of( $old ) );
-$other_plain = $make_shot( $a, 'video/mp4' );
-delete_post_meta( $other_plain, '_pressshot_capture' );
-update_post_meta( $other_plain, 'videopress_guid', 'GuIdPln1' );
-$check( 'claim: a regular upload by someone else is refused', 403 === $register( $other_plain, 'GuIdPln1' )->get_status() && $a === $author_of( $other_plain ) );
-$image = $make_shot( $site );
+wp_set_current_user( $a );
+$unproven = $make_vp( 'GuIdUnp1' );
+$check( 'claim: the right VideoPress ID alone is refused', 403 === $register( $unproven, 'GuIdUnp1' )->get_status() && $site === $author_of( $unproven ) );
+$titled( $unproven, 'PressShot-7C7DEF43-8A1B-436A-BF89-32860D00C53F' );
+$check( 'claim: a name the plugin didn\'t make is refused', 403 === $register( $unproven )->get_status() && $site === $author_of( $unproven ) );
+$real   = $ask_name();
+$forged = substr( $real, 0, -1 ) . ( '0' === substr( $real, -1 ) ? '1' : '0' );
+$titled( $unproven, $forged );
+$check( 'claim: a changed name is refused', 403 === $register( $unproven )->get_status() && $site === $author_of( $unproven ) );
+
+$old = $titled( $make_vp( 'GuIdOld1', null, HOUR_IN_SECONDS ), $ask_name() );
+$check( 'claim: an hour-old video is refused', 403 === $register( $old )->get_status() && $site === $author_of( $old ) );
+$b_plain = $titled( $make_shot( $b, 'video/mp4' ), $ask_name() );
+delete_post_meta( $b_plain, '_pressshot_capture' );
+$check( 'claim: a regular upload by someone else is refused', 403 === $register( $b_plain )->get_status() && $b === $author_of( $b_plain ) );
+$image = $titled( $make_shot( $site ), $ask_name() );
 delete_post_meta( $image, '_pressshot_capture' );
-$check( 'claim: an image is refused', 403 === $register( $image, 'GuIdImg1' )->get_status() );
+$check( 'claim: an image is refused', 403 === $register( $image )->get_status() );
+$sub = $titled( $make_vp( 'GuIdSub1' ), pressshot_recording_name( $reader ) );
 wp_set_current_user( $reader );
-$sub = $make_vp( 'GuIdSub1' );
-$check( 'claim: a subscriber is refused', 403 === $register( $sub, 'GuIdSub1' )->get_status() && $site === $author_of( $sub ) );
+$check( 'claim: a subscriber is refused', 403 === $register( $sub )->get_status() && $site === $author_of( $sub ) );
 wp_set_current_user( 0 );
-$check( 'claim: signed out is refused', in_array( $register( $sub, 'GuIdSub1' )->get_status(), array( 401, 403 ), true ) );
+$check( 'claim: signed out is refused', 401 === $register( $sub )->get_status() );
 
 // The viewing pass.
 $passes = array();
