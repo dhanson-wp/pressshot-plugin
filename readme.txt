@@ -4,7 +4,7 @@ Tags: screenshots, screen recording, media library, sharing, team
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.7
+Stable tag: 1.1.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -97,6 +97,10 @@ They stay. Shots are ordinary files in your Media Library, and their folders and
 No. It works on self-hosted WordPress and on WordPress.com plans that allow plugins.
 
 == Changelog ==
+
+= 1.1.8 =
+* Only the person who uploaded a VideoPress recording can add it to the Library as theirs. VideoPress files every upload under the site's own account, and the plugin used to go by the video's ID, which other people on the site can see. It now signs a filename for each recording before the upload and checks it afterward.
+* Recordings sent to VideoPress need a PressShot for Mac release newer than 1.0.10 to join the Library. With an older app the recording still uploads and you still get its link, but it isn't added to the Library. Screenshots, and recordings that go to the Media Library, work as before.
 
 = 1.1.7 =
 * Share links open again on a WordPress.com site set to Private. WordPress.com started turning away signed-out REST requests on private sites before any plugin could answer, so a share page loaded without its image or video. Share pages now load their files from the link's own address (`/s/…?media=` and `?poster=`), which opens wherever the page itself does, and they don't use the REST API at all.
