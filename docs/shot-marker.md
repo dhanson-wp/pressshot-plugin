@@ -61,19 +61,26 @@ The person signed in (usually through an application password) has to:
 
 ### VideoPress uploads
 
-VideoPress creates an uploaded video's attachment in the name of the site's connection account, not the person who recorded it. To register one, also send the VideoPress ID your upload got back (the `x-videopress-upload-guid` response header):
+VideoPress creates an uploaded video's attachment in the name of the site's connection account, not the person who recorded it. To show that a recording is yours, ask the plugin for a filename before you upload:
 
-```json
-{ "source": "pressshot", "videopressGuid": "Ab3dEf6h" }
+```
+POST /wp-json/pressshot/v1/recordings/name
+Authorization: Basic <username:application-password>
 ```
 
-The plugin then makes you the attachment's author, but only if it's a VideoPress video that isn't a shot yet, it was created in the last 15 minutes, and the ID matches.
+```json
+{ "name": "pressshot-0123456789abcdef-0123456789abcdef0123456789abcdef" }
+```
+
+Upload the video to VideoPress with that name plus `.mp4` or `.mov`, then register the attachment as usual, signed in as the same person. Ask for a new name for every recording.
+
+The name is signed for the person who asked, so it doesn't work for anyone else. The plugin makes you the attachment's author only if the name matches, it's a VideoPress video that isn't a shot yet, and it was created in the last 15 minutes. Before version 1.1.8, the plugin accepted a `videopressGuid` instead; it now ignores that field.
 
 | Status | Code | When |
 | --- | --- | --- |
 | 400 | `pressshot_unknown_source` | The `source` isn't on the site's allowed list. |
 | 401 | `pressshot_forbidden` | The attachment exists, but nobody is signed in. |
-| 403 | `pressshot_forbidden` | The person can't upload files, or didn't upload this attachment. |
+| 403 | `pressshot_forbidden` | The person can't upload files, or can't show that they uploaded this attachment. |
 | 404 | `pressshot_not_found` | The id isn't an attachment, or it's in the Trash. |
 
 ## Allowed sources

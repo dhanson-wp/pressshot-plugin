@@ -46,17 +46,34 @@ function pressshot_library_permission() {
 /** How long after VideoPress creates a video its uploader may still claim it, in seconds. */
 const PRESSSHOT_VIDEOPRESS_CLAIM_WINDOW = 900;
 
+/** Signs a recording code for one person on this site, so nobody else can use it. */
+function pressshot_recording_signature( $code, $user_id ) {
+	return substr( hash_hmac( 'sha256', 'pressshot_recording|' . get_current_blog_id() . '|' . (int) $user_id . '|' . $code, wp_salt( 'auth' ) ), 0, 32 );
+}
+
+/**
+ * A one-off filename, without an extension, that proves who uploaded a recording. Lowercase letters,
+ * numbers, and dashes only, because VideoPress turns the filename into the attachment's title.
+ */
+function pressshot_recording_name( $user_id ) {
+	$code = bin2hex( random_bytes( 8 ) );
+	return 'pressshot-' . $code . '-' . pressshot_recording_signature( $code, $user_id );
+}
+
 /**
  * VideoPress creates an uploaded video's attachment in the name of the site's connection account,
  * not the person who recorded it. That person may claim it once: a VideoPress video that isn't a shot
- * yet, created in the last 15 minutes, whose VideoPress ID matches the one the upload gave their app.
+ * yet, created in the last 15 minutes, whose title carries a name the plugin signed for them before
+ * the upload. The VideoPress ID isn't proof, because other people on the site can see it.
  */
-function pressshot_can_claim_videopress( WP_Post $post, $guid ) {
-	if ( ! is_string( $guid ) || '' === $guid || 'video/videopress' !== $post->post_mime_type || pressshot_is_shot( $post->ID ) ) {
+function pressshot_can_claim_videopress( WP_Post $post, $user_id ) {
+	if ( 'video/videopress' !== $post->post_mime_type || pressshot_is_shot( $post->ID ) ) {
 		return false;
 	}
-	$known = (string) pressshot_videopress_guid( $post->ID );
-	if ( '' === $known || ! hash_equals( $known, $guid ) ) {
+	if ( ! preg_match( '/^pressshot-([a-f0-9]{16})-([a-f0-9]{32})(?:[-.](?:mp4|mov))?$/', $post->post_title, $match ) ) {
+		return false;
+	}
+	if ( ! hash_equals( pressshot_recording_signature( $match[1], $user_id ), $match[2] ) ) {
 		return false;
 	}
 	$age = time() - (int) strtotime( $post->post_date_gmt . ' UTC' );
@@ -73,7 +90,7 @@ function pressshot_register_permission( WP_REST_Request $request ) {
 		return new WP_Error( 'pressshot_forbidden', __( 'You don\'t have access to the Library on this site.', 'pressshot' ), array( 'status' => 401 ) );
 	}
 	$owner = (int) $post->post_author === get_current_user_id();
-	if ( ! current_user_can( 'upload_files' ) || ! ( $owner || pressshot_can_claim_videopress( $post, $request['videopressGuid'] ) ) ) {
+	if ( ! current_user_can( 'upload_files' ) || ! ( $owner || pressshot_can_claim_videopress( $post, get_current_user_id() ) ) ) {
 		return new WP_Error( 'pressshot_forbidden', __( 'You can\'t change this shot.', 'pressshot' ), array( 'status' => 403 ) );
 	}
 	return true;
@@ -106,6 +123,13 @@ function pressshot_register_shot( WP_REST_Request $request ) {
 	);
 }
 
+/** Gives the person signed in a filename for one recording they're about to upload to VideoPress. */
+function pressshot_new_recording_name() {
+	$response = rest_ensure_response( array( 'name' => pressshot_recording_name( get_current_user_id() ) ) );
+	$response->header( 'Cache-Control', 'private, no-store' );
+	return $response;
+}
+
 add_action(
 	'rest_api_init',
 	function () {
@@ -117,15 +141,20 @@ add_action(
 				'callback'            => 'pressshot_register_shot',
 				'permission_callback' => 'pressshot_register_permission',
 				'args'                => array(
-					'source'         => array(
+					'source' => array(
 						'type'     => 'string',
 						'required' => true,
 					),
-					'videopressGuid' => array(
-						'type'    => 'string',
-						'pattern' => '^[A-Za-z0-9]{8}$',
-					),
 				),
+			)
+		);
+		register_rest_route(
+			'pressshot/v1',
+			'/recordings/name',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => 'pressshot_new_recording_name',
+				'permission_callback' => 'pressshot_library_permission',
 			)
 		);
 	}
